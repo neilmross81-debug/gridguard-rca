@@ -1266,6 +1266,8 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover { opacity: 1; }
 /* ---------- responsive ---------- */
 
 @media (max-width: 1080px) {
+  .nav-inner { gap: 10px; height: auto; min-height: 64px; flex-wrap: wrap; padding-top: 8px; padding-bottom: 8px; }
+  .nav-right { flex-wrap: wrap; }
   .stats { grid-template-columns: repeat(2, 1fr); }
   .grid-2, .grid-2.even { grid-template-columns: 1fr; }
   .ish-grid { grid-template-columns: 1fr 1fr; }
@@ -1275,6 +1277,7 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover { opacity: 1; }
   .nav { padding-top: env(safe-area-inset-top, 0px); }
   .wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
   .nav-inner { gap: 8px; flex-wrap: wrap; height: auto; padding-top: 10px; padding-bottom: 10px; }
+  .nav-right { width: 100%; justify-content: flex-start; flex-wrap: wrap; gap: 6px; margin-left: 0; }
   .nav-links { order: 3; width: 100%; overflow-x: auto; padding-top: 4px; border-top: 1px solid var(--line); -webkit-overflow-scrolling: touch; }
   .nav-link { padding: 10px 12px; }
   #proBtn { padding: 0 10px; font-size: 12px; height: 34px; }
