@@ -17,6 +17,10 @@
   const isPaidUpfront = () => isNative() && platform() === 'ios' && IS_PAID_IOS;
   const plugin = (name) => (cap() && cap().Plugins ? cap().Plugins[name] : null);
 
+  if (isNative() && document.documentElement) {
+    document.documentElement.classList.add('native-app', `native-${platform()}`);
+  }
+
   let rcConfigured = false;
   let proActive = false;
   let cachedPrices = { lifetime: '£34.99', annual: '£29.99', monthly: '£4.99' };

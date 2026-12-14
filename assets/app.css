@@ -159,7 +159,7 @@ a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
 button, input, select, textarea { font: inherit; color: inherit; }
 
-.wrap { width: 100%; max-width: var(--max); margin: 0 auto; padding: 0 24px; position: relative; }
+.wrap { width: 100%; max-width: var(--max); margin: 0 auto; padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); position: relative; }
 
 /* ---------- typography ---------- */
 
@@ -198,6 +198,10 @@ h1, h2, h3, h4 { margin: 0; font-weight: 600; letter-spacing: -.01em; }
   background: #FFFFFF;
   border-bottom: 1px solid var(--line);
   box-shadow: 0 1px 2px rgba(0,0,0,.04);
+  padding-top: env(safe-area-inset-top, 0px);
+}
+html.native-ios .nav {
+  padding-top: max(env(safe-area-inset-top, 0px), 20px);
 }
 .nav-inner { display: flex; align-items: center; gap: 24px; height: 64px; }
 
