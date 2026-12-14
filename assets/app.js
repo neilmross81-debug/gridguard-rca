@@ -11,7 +11,7 @@ const FREE_CAPA_PER_CUSTOM_RCA_LIMIT = 3;
 
 const IS_RWE_WEB = !(window.APP_FLAVOR === 'totalrca' || (window.TotalRCANative && window.TotalRCANative.isNative()));
 const APP_NAME = IS_RWE_WEB ? 'RWE-RCA' : 'TotalRCA';
-const APP_SUB = IS_RWE_WEB ? 'RWE Generation & Renewables' : 'HV & Renewable Operations';
+const APP_SUB = IS_RWE_WEB ? 'RWE Generation & Renewables' : 'Root Cause Analysis & CAPA';
 const isPro = () => IS_RWE_WEB || !window.TotalRCANative || !window.TotalRCANative.isNative() || !!window.TotalRCANative.isPro();
 const customRcas = () => (DB?.investigations || []).filter(i => i.id !== DEMO_INV_ID);
 
@@ -4089,7 +4089,8 @@ create table if not exists attachments (id text primary key, investigation_id te
 function updateProPill() {
   const btn = document.getElementById('proBtn');
   if (!btn) return;
-  if (!window.TotalRCANative || !window.TotalRCANative.isNative()) {
+  const paidUpfront = !!(window.TotalRCANative && typeof window.TotalRCANative.isPaidUpfront === 'function' && window.TotalRCANative.isPaidUpfront());
+  if (!window.TotalRCANative || !window.TotalRCANative.isNative() || paidUpfront) {
     btn.style.display = 'none';
     return;
   }
@@ -4175,10 +4176,12 @@ function settingsModal() {
     </tr>`;
   }).join('');
 
+  const hideProSection = IS_RWE_WEB || !!(window.TotalRCANative && typeof window.TotalRCANative.isPaidUpfront === 'function' && window.TotalRCANative.isPaidUpfront());
+
   return {
     eyebrow: 'Configuration', title: 'Settings', width: 'wide',
     body: `
-      ${IS_RWE_WEB ? '' : `
+      ${hideProSection ? '' : `
       <section style="margin-bottom:8px">
         <div class="section-head" style="margin-bottom:8px">
           <div>
@@ -4197,7 +4200,7 @@ function settingsModal() {
         <div class="section-head" style="margin-bottom:8px">
           <div>
             <h3 class="h3" style="margin-bottom:4px">Team Database Sync (Bring Your Own Database)</h3>
-            <p class="muted" style="font-size:13px;margin:0">${IS_RWE_WEB ? 'Runs local-first in your browser by default. Connect your RWE Supabase project, Google Apps Script, or custom REST API.' : 'Runs 100% local on your device by default with no central server. Teams on Pro can connect their own Supabase project, Google Apps Script, or custom REST API.'}</p>
+            <p class="muted" style="font-size:13px;margin:0">${IS_RWE_WEB ? 'Runs local-first in your browser by default. Connect your RWE Supabase project, Google Apps Script, or custom REST API.' : 'Runs 100% local on your device by default with no central server. Optionally connect your own Supabase project, Google Apps Script, or custom REST API.'}</p>
           </div>
           ${hasSupabase() ? chip('Supabase Configured', 'green') : chip('Local Only', 'slate')}
         </div>

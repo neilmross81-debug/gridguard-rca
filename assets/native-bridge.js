@@ -5,6 +5,7 @@
 
 (function () {
   const RC_ENTITLEMENT = 'totalrca_pro';
+  const IS_PAID_IOS = true;
   const RC_API_KEYS = {
     ios: '',
     android: 'goog_uDdJOTBZUNmhlcWfhRoMqtZAqqj',
@@ -13,6 +14,7 @@
   const cap = () => window.Capacitor || null;
   const isNative = () => !!(cap() && typeof cap().isNativePlatform === 'function' && cap().isNativePlatform());
   const platform = () => (cap() && typeof cap().getPlatform === 'function' ? cap().getPlatform() : 'web');
+  const isPaidUpfront = () => isNative() && platform() === 'ios' && IS_PAID_IOS;
   const plugin = (name) => (cap() && cap().Plugins ? cap().Plugins[name] : null);
 
   let rcConfigured = false;
@@ -83,6 +85,10 @@
   }
 
   async function initPurchases() {
+    if (isPaidUpfront()) {
+      proActive = true;
+      return true;
+    }
     proActive = loadLocalProFallback();
     const Purchases = plugin('Purchases');
     if (!isNative() || !Purchases) return proActive;
@@ -224,7 +230,7 @@
   }
 
   window.addEventListener('online', () => {
-    if (isNative() && !(proActive || loadLocalProFallback())) {
+    if (isNative() && !isPaidUpfront() && !(proActive || loadLocalProFallback())) {
       initPurchases();
     }
   });
@@ -232,7 +238,8 @@
   window.TotalRCANative = {
     isNative,
     platform,
-    isPro: () => !isNative() || proActive || loadLocalProFallback(),
+    isPaidUpfront,
+    isPro: () => !isNative() || isPaidUpfront() || proActive || loadLocalProFallback(),
     getPrices: () => Object.assign({}, cachedPrices),
     setProDev: (v) => saveLocalProFallback(v),
     initStorageMirror,
