@@ -436,7 +436,7 @@ function extractSapFromInv(invId) {
 
 function renderSapEditorChips(raw) {
   const list = parseSapRefs(raw);
-  if (!list.length) return '<span class="dim" style="font-size:12px">No SAP Notifications or Work Orders added yet.</span>';
+  if (!list.length) return `<span class="dim" style="font-size:12px">${IS_RWE_WEB ? 'No SAP Notifications or Work Orders added yet.' : 'No Work Orders or CMMS references added yet.'}</span>`;
   return list.map(r => {
     const isWo = /^wo\b/i.test(r);
     return `<span class="chip chip-${isWo ? 'cyan' : 'slate'} mono" style="display:inline-flex;align-items:center;gap:5px;padding:2px 8px">${esc(r)}<button type="button" data-action="sap-remove" data-val="${esc(r)}" style="background:none;border:0;color:inherit;cursor:pointer;font-weight:700;padding:0 2px;line-height:1" title="Remove">×</button></span>`;
@@ -1334,7 +1334,7 @@ async function handleOAuthCallback() {
         username: email,
         password: '',
         full_name: fullName,
-        role_title: providerName === 'azure' ? 'RWE Windows SSO Admin' : `${providerName.charAt(0).toUpperCase() + providerName.slice(1)} Admin`,
+        role_title: providerName === 'azure' ? (IS_RWE_WEB ? 'RWE Windows SSO Admin' : 'Microsoft SSO Admin') : `${providerName.charAt(0).toUpperCase() + providerName.slice(1)} Admin`,
         is_global_admin: 1,
         site_roles: allSiteRoles,
         assigned_rcas: [],
@@ -1375,9 +1375,7 @@ function viewLanding() {
     <div class="landing-inner">
       <div class="landing-brand">
         <div class="landing-brand-mark">
-          <svg viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12l1-8.5Z"/>
-          </svg>
+          ${IS_RWE_WEB ? `<svg viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12l1-8.5Z"/></svg>` : `<svg viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="6" r="2.2"/><circle cx="12" cy="5" r="2.2"/><circle cx="19" cy="6" r="2.2"/><path d="M5 8.2v2.3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.2M12 7.2v8.3"/><circle cx="12" cy="18.2" r="2.6" fill="#F59E0B" stroke="#FFFFFF"/></svg>`}
         </div>
         <h1 class="landing-title">${esc(APP_NAME)}</h1>
         <p class="landing-sub">${esc(APP_SUB)} · Multi-Site Root Cause Intelligence</p>
@@ -1893,7 +1891,7 @@ function viewInvestigations() {
 
   <div class="toolbar">
     ${siteFilterSelect()}
-    <div class="search">${icon('search')}<input class="input" id="invSearch" placeholder="Search title, document code, SAP #, tag or investigator…" value="${esc(invFilter.q)}"></div>
+    <div class="search">${icon('search')}<input class="input" id="invSearch" placeholder="${IS_RWE_WEB ? 'Search title, document code, SAP #, tag or investigator…' : 'Search title, document code, work order, tag or investigator…'}" value="${esc(invFilter.q)}"></div>
     <div class="seg" id="sevSeg">${seg}</div>
   </div>
 
@@ -3671,7 +3669,7 @@ function whyForm(invId, node, parentId, level, presetQuestion) {
       </div>
       ${field('Question', `<input class="input" name="question" value="${esc(d.question)}" placeholder="Why did…" required>`)}
       ${field('Finding', `<textarea class="textarea" name="answer" placeholder="State the verified physical, control, or process finding…">${esc(d.answer)}</textarea>`)}
-      ${field('Evidence (required to verify root cause)', `<textarea class="textarea" name="evidence" placeholder="COMTRADE record, SOE log, borescope photo ID, SAP BOM…">${esc(d.evidence)}</textarea>`)}
+      ${field('Evidence (required to verify root cause)', `<textarea class="textarea" name="evidence" placeholder="${IS_RWE_WEB ? 'COMTRADE record, SOE log, borescope photo ID, SAP BOM…' : 'Alarm log, photo ID, inspection report, work order, sensor trend…'}">${esc(d.evidence)}</textarea>`)}
       ${modalCapaSection(invId, 'save-why-capa', whyAttrs, node ? `whys:${node.id}` : '', node ? `[5 Whys L${node.level}]` : '', node ? `[5 Whys L${node.level}] ${(node.answer || node.question || '').slice(0, 30)}` : '')}`,
     foot: `<button class="btn" data-action="close-modal">Cancel</button>
            <button class="btn" data-action="save-why-capa" ${whyAttrs}>${icon('plus')} Save &amp; Add CAPA</button>
@@ -5188,7 +5186,7 @@ function methodGuideModal() {
     }
     const list = filteredInvs();
     const rows = [
-      ['Document ID', 'SAP Notification / WO', 'Title', 'Site Code', 'Facility', 'Equipment Tag', 'Asset Category', 'Fault Category', 'Severity', 'Status', 'Investigator', 'Incident Date (UTC)', 'Updated (UTC)'],
+      ['Document ID', IS_RWE_WEB ? 'SAP Notification / WO' : 'Work Order / CMMS Ref', 'Title', 'Site Code', 'Facility', 'Equipment Tag', 'Asset Category', 'Fault Category', 'Severity', 'Status', 'Investigator', 'Incident Date (UTC)', 'Updated (UTC)'],
       ...list.map(i => {
         const site = siteById(i.site_id);
         return [
@@ -5221,7 +5219,7 @@ function methodGuideModal() {
     }
     const list = filteredCapas();
     const rows = [
-      ['RCA Document ID', 'SAP Notification / WO', 'Site', 'CAPA Type', 'Action Description', 'Owner', 'Due Date', 'Status', 'Verification Notes'],
+      ['RCA Document ID', IS_RWE_WEB ? 'SAP Notification / WO' : 'Work Order / CMMS Ref', 'Site', 'CAPA Type', 'Action Description', 'Owner', 'Due Date', 'Status', 'Verification Notes'],
       ...list.map(c => {
         const inv = invById(c.investigation_id);
         const site = inv ? siteById(inv.site_id) : null;
@@ -5275,7 +5273,7 @@ function methodGuideModal() {
       'VERSION:2.0',
       `PRODID:-//${APP_NAME}//CAPA Reminder//EN`,
       'BEGIN:VEVENT',
-      `UID:${c.id}@rwe-rca`,
+      `UID:${c.id}@${IS_RWE_WEB ? 'rwe-rca' : 'totalrca'}`,
       `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').split('.')[0]}Z`,
       `DTSTART;VALUE=DATE:${ymd}`,
       `SUMMARY:[${APP_NAME} CAPA] ${(c.description || '').slice(0, 70).replace(/[\r\n]+/g, ' ')}`,

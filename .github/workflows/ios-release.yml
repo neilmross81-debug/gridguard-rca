@@ -11,7 +11,7 @@ on:
 jobs:
   build-and-upload-ios:
     name: Build & Upload TotalRCA (.ipa)
-    runs-on: macos-latest
+    runs-on: macos-26-intel
 
     steps:
       - name: Checkout repository

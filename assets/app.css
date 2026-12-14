@@ -123,6 +123,23 @@
   color: #007A60;
   border-color: #A7E8D8;
 }
+:root[data-brand="rwe"] .dash-hero {
+  background: linear-gradient(135deg, rgba(29, 66, 118, 0.05) 0%, rgba(0, 179, 141, 0.06) 100%);
+}
+:root[data-brand="rwe"] .dash-hero-eyebrow {
+  color: #00B38D;
+}
+:root[data-brand="rwe"] .dash-pulse-dot {
+  background: #00B38D;
+  box-shadow: 0 0 0 3px rgba(0, 179, 141, 0.25);
+}
+:root[data-brand="rwe"] .dash-hero-title {
+  color: #1D4276;
+}
+:root[data-brand="totalrca"] .brand-mark,
+:root[data-brand="totalrca"] .landing-brand-mark {
+  background: linear-gradient(135deg, #0A1324 0%, #1D4ED8 100%);
+}
 
 * { box-sizing: border-box; }
 
@@ -1405,7 +1422,7 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover { opacity: 1; }
 /* ---------- Executive BI Dashboard Styles ---------- */
 
 .dash-hero {
-  background: linear-gradient(135deg, rgba(29, 66, 118, 0.05) 0%, rgba(0, 179, 141, 0.06) 100%);
+  background: linear-gradient(135deg, rgba(15, 108, 189, 0.05) 0%, rgba(56, 189, 248, 0.06) 100%);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 22px 24px;
@@ -1425,21 +1442,21 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover { opacity: 1; }
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.8px;
-  color: #00B38D;
+  color: var(--accent);
   margin-bottom: 6px;
 }
 .dash-pulse-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #00B38D;
-  box-shadow: 0 0 0 3px rgba(0, 179, 141, 0.25);
+  background: var(--accent);
+  box-shadow: 0 0 0 3px rgba(15, 108, 189, 0.22);
   display: inline-block;
 }
 .dash-hero-title {
   font-size: 23px;
   font-weight: 700;
-  color: #1D4276;
+  color: var(--ink);
   margin: 0 0 6px 0;
   letter-spacing: -0.4px;
   line-height: 1.2;
