@@ -182,20 +182,24 @@
     const Share = plugin('Share');
     if (!isNative() || !Filesystem || !Share) return false;
     try {
+      const safeName = String(filename || 'export').replace(/[^a-zA-Z0-9._-]+/g, '_');
       const writeOpts = {
-        path: filename,
+        path: safeName,
         data: base64OrText,
         directory: 'CACHE',
       };
       if (!isBase64) writeOpts.encoding = 'utf8';
       const saved = await Filesystem.writeFile(writeOpts);
       await Share.share({
-        title: filename,
+        title: safeName,
         url: saved.uri,
-        dialogTitle: `Share ${filename}`,
+        dialogTitle: `Share ${safeName}`,
       });
       return true;
-    } catch (_) {
+    } catch (err) {
+      if (String((err && err.message) || err || '').toLowerCase().includes('cancel')) {
+        return 'cancelled';
+      }
       return false;
     }
   }

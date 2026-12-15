@@ -1,6 +1,27 @@
 import UIKit
 import Capacitor
 
+class AppBridgeViewController: CAPBridgeViewController {
+    private func lockWebViewScroll() {
+        guard let sv = webView?.scrollView else { return }
+        sv.bounces = false
+        sv.alwaysBounceHorizontal = false
+        sv.alwaysBounceVertical = false
+        sv.bouncesZoom = false
+        sv.isDirectionalLockEnabled = true
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        lockWebViewScroll()
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        lockWebViewScroll()
+    }
+}
+
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
 
@@ -8,7 +29,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let windowScene = scene as? UIWindowScene else { return }
 
         window = UIWindow(windowScene: windowScene)
-        window?.rootViewController = CAPBridgeViewController()
+        window?.rootViewController = AppBridgeViewController()
         window?.makeKeyAndVisible()
 
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)

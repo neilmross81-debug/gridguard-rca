@@ -260,8 +260,8 @@ function ensureVendor(globalName, src) {
     const s = document.createElement('script');
     s.src = src;
     s.async = true;
-    s.onload = () => window[globalName] ? resolve(window[globalName]) : reject(new Error(`Failed to initialize ${globalName}`));
-    s.onerror = () => reject(new Error(`Failed to load ${src}`));
+    s.onload = () => window[globalName] ? resolve(window[globalName]) : (delete _vendorLoads[src], reject(new Error(`Failed to initialize ${globalName}`)));
+    s.onerror = () => { delete _vendorLoads[src]; reject(new Error(`Failed to load ${src}`)); };
     document.head.appendChild(s);
   });
   return _vendorLoads[src];
@@ -799,6 +799,7 @@ function getSupabaseCfg() {
   return { url, key };
 }
 const hasSupabase = () => { const c = getSupabaseCfg(); return !!(c.url && c.key); };
+const isSingleDeviceMode = () => !IS_RWE_WEB && !hasSupabase();
 
 let syncState = { status: 'offline', text: 'Local only', detail: 'Data stored locally on your device' };
 let lastSyncAt = 0;
@@ -1151,7 +1152,7 @@ async function asanaPushCapa(capa, silent = false) {
   if (!projGid) {
     if (!silent) {
       const site = inv ? siteById(inv.site_id) : null;
-      toast(`Map an Asana Project to ${site ? site.code : 'this site'} in Settings or Sites & Users`);
+      toast(`Map an Asana Project to ${site ? site.code : 'this site'} in Settings or ${isSingleDeviceMode() ? 'Sites' : 'Sites & Users'}`);
     }
     return null;
   }
@@ -1469,18 +1470,28 @@ function render() {
   if (viewEl) viewEl.style.display = '';
   if (landingHost) landingHost.innerHTML = '';
 
+  const singleDevice = isSingleDeviceMode();
   const adminNavBtn = document.getElementById('adminNavBtn');
-  if (adminNavBtn) adminNavBtn.style.display = canManageAnySite(user) ? '' : 'none';
+  if (adminNavBtn) {
+    adminNavBtn.style.display = canManageAnySite(user) ? '' : 'none';
+    adminNavBtn.textContent = singleDevice ? 'Sites' : 'Sites & Users';
+  }
   const newRcaBtn = document.getElementById('newRcaBtn');
   if (newRcaBtn) newRcaBtn.style.display = canCreateRca(user) ? '' : 'none';
 
   const userChipHost = document.getElementById('userChipHost');
   if (userChipHost) {
-    userChipHost.innerHTML = `<div class="user-pill">
+    if (singleDevice) {
+      userChipHost.innerHTML = '';
+      userChipHost.style.display = 'none';
+    } else {
+      userChipHost.style.display = '';
+      userChipHost.innerHTML = `<div class="user-pill">
       <span class="user-pill-name">${esc(user.full_name || user.username)}</span>
       <span class="user-pill-role">${esc(userRoleSummary(user))}</span>
       <button type="button" class="btn btn-ghost btn-sm" data-action="logout" style="padding:2px 6px;font-size:11.5px">Sign out</button>
     </div>`;
+    }
   }
 
   const r = parseRoute();
@@ -1630,8 +1641,10 @@ function viewDashboard() {
   const hasAnySiteOrRca = accessibleSites(me).length > 0 || invs.length > 0;
   const pendingBanner = !hasAnySiteOrRca
     ? `<div class="prompt-box" style="margin-bottom:18px;border-left:3px solid var(--amber)">
-        <div class="prompt-box-title">Pending Site Assignment</div>
-        <div style="font-size:13.5px;color:var(--ink-2)">Your account (<code>@${esc(me?.username || '')}</code>) is active, but no operational sites or RCAs have been assigned yet. A Site Administrator can grant you access in <strong>Sites &amp; Users</strong>.</div>
+        <div class="prompt-box-title">${isSingleDeviceMode() ? 'No Sites Configured' : 'Pending Site Assignment'}</div>
+        <div style="font-size:13.5px;color:var(--ink-2)">${isSingleDeviceMode()
+          ? 'No operational sites are configured yet. Add a site in <strong>Sites</strong> to get started.'
+          : `Your account (<code>@${esc(me?.username || '')}</code>) is active, but no operational sites or RCAs have been assigned yet. A Site Administrator can grant you access in <strong>Sites &amp; Users</strong>.`}</div>
       </div>`
     : '';
 
@@ -3165,6 +3178,7 @@ function viewCapas() {
 function viewAdmin() {
   const me = currentUser();
   const isGlobal = Boolean(me && me.is_global_admin);
+  const singleDevice = isSingleDeviceMode();
   const sites = (DB.sites || []).filter(s => isGlobal || canAdminSite(me, s.id));
   const users = (DB.app_users || []).slice();
 
@@ -3181,9 +3195,9 @@ function viewAdmin() {
         ${isGlobal && sites.length > 1 ? `<button class="btn btn-ghost btn-sm" data-action="del-site" data-site="${s.id}">${icon('trash')}</button>` : ''}
       </div></td>
     </tr>`;
-  }).join('') || `<tr><td colspan="6"><div class="empty"><strong>No sites configured</strong>Add a site to organize investigations and user access.</div></td></tr>`;
+  }).join('') || `<tr><td colspan="6"><div class="empty"><strong>No sites configured</strong>Add a site to organize investigations and CAPA actions.</div></td></tr>`;
 
-  const userRows = users.map(u => {
+  const userRows = singleDevice ? '' : users.map(u => {
     const siteBadges = u.is_global_admin
       ? chip('Global Admin (All Sites)', 'accent')
       : Object.entries(u.site_roles || {})
@@ -3210,25 +3224,28 @@ function viewAdmin() {
   return `
   <div class="page-head">
     <div>
-      <div class="eyebrow">Administration</div>
-      <h1 class="display">Sites &amp; Users</h1>
-      <p class="lede">Manage operational sites, assign per-site Admin / Editor / Viewer roles, and grant access to specific RCAs.</p>
+      <div class="eyebrow">${singleDevice ? 'Site Management' : 'Administration'}</div>
+      <h1 class="display">${singleDevice ? 'Sites' : 'Sites &amp; Users'}</h1>
+      <p class="lede">${singleDevice
+        ? 'Manage operational sites and facilities on this device. Investigations and CAPA actions can be organised and filtered by site.'
+        : 'Manage operational sites, assign per-site Admin / Editor / Viewer roles, and grant access to specific RCAs.'}</p>
     </div>
   </div>
 
   <section class="section">
     <div class="section-head">
-      <div><h2 class="h3">Operational Sites (${sites.length})</h2><p>Each investigation belongs to a site; site roles control view and edit permissions</p></div>
+      <div><h2 class="h3">Operational Sites (${sites.length})</h2><p>${singleDevice ? 'Each investigation and CAPA action can be linked to an operational site' : 'Each investigation belongs to a site; site roles control view and edit permissions'}</p></div>
       ${isGlobal ? `<button class="btn btn-primary btn-sm" data-action="add-site">${icon('plus')} Add site</button>` : ''}
     </div>
     <div class="card table-scroll">
-      <table class="table table-wide">
+      <table class="table">
         <thead><tr><th>Code</th><th>Site / Facility Name</th><th>Region</th><th>Voltage Class</th><th class="num">RCAs</th><th></th></tr></thead>
         <tbody>${siteRows}</tbody>
       </table>
     </div>
   </section>
 
+  ${singleDevice ? '' : `
   <section class="section" style="margin-bottom:0">
     <div class="section-head">
       <div><h2 class="h3">User Accounts (${users.length})</h2><p>Assign multiple sites with independent roles and/or specific individual RCAs</p></div>
@@ -3240,7 +3257,7 @@ function viewAdmin() {
         <tbody>${userRows}</tbody>
       </table>
     </div>
-  </section>`;
+  </section>`}`;
 }
 
 /* ---------- modal plumbing ---------- */
@@ -3905,7 +3922,7 @@ function previewAttachmentModal(att) {
             ? `<p class="muted" style="margin:0">Preview is not available for this file type. Use Download below to open it.</p>`
             : `<p class="muted" style="margin:0">File content is not cached locally — click Sync in the top bar to refresh from Supabase.</p>`}`,
     foot: `<button class="btn btn-danger" data-action="del-attachment" data-att="${att.id}">Remove</button>
-           ${att.data_url ? `<a class="btn" href="${esc(att.data_url)}" download="${esc(att.file_name)}">Download</a>` : ''}
+           ${att.data_url ? `<button class="btn" type="button" data-action="download-attachment" data-att="${att.id}">Download</button>` : ''}
            <button class="btn btn-primary" data-action="close-modal">Close</button>`,
   };
 }
@@ -3939,8 +3956,9 @@ async function downloadTimelineTemplate() {
     const tplName = `${APP_NAME.toLowerCase()}-timeline-template`;
     if (window.TotalRCANative && window.TotalRCANative.isNative()) {
       const b64 = XLSX.write(wb, { type: 'base64', bookType: 'xlsx' });
-      window.TotalRCANative.shareFile(`${tplName}.xlsx`, b64, true).then(ok => {
-        if (ok) toast('Excel template shared');
+      window.TotalRCANative.shareFile(`${tplName}.xlsx`, b64, true).then(res => {
+        if (res === true) toast('Excel template shared');
+        else if (!res) toast('Could not open share sheet for Excel template');
       });
     } else {
       XLSX.writeFile(wb, `${tplName}.xlsx`);
@@ -3950,8 +3968,9 @@ async function downloadTimelineTemplate() {
     const tplName = `${APP_NAME.toLowerCase()}-timeline-template`;
     const csv = [headers, ...sampleRows].map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\r\n');
     if (window.TotalRCANative && window.TotalRCANative.isNative()) {
-      window.TotalRCANative.shareFile(`${tplName}.csv`, csv, false).then(ok => {
-        if (ok) toast('CSV template shared');
+      window.TotalRCANative.shareFile(`${tplName}.csv`, csv, false).then(res => {
+        if (res === true) toast('CSV template shared');
+        else if (!res) toast('Could not open share sheet for CSV template');
       });
     } else {
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
@@ -5184,32 +5203,44 @@ function methodGuideModal() {
       toast('Loading Excel generator…');
       try { await ensureVendor('XLSX', 'assets/vendor/xlsx.full.min.js'); } catch (err) { toast('Could not load Excel generator'); return; }
     }
-    const list = filteredInvs();
-    const rows = [
-      ['Document ID', IS_RWE_WEB ? 'SAP Notification / WO' : 'Work Order / CMMS Ref', 'Title', 'Site Code', 'Facility', 'Equipment Tag', 'Asset Category', 'Fault Category', 'Severity', 'Status', 'Investigator', 'Incident Date (UTC)', 'Updated (UTC)'],
-      ...list.map(i => {
-        const site = siteById(i.site_id);
-        return [
-          i.document_code || '',
-          getInvMeta(i.id).sap_ref || '',
-          i.title || '',
-          site ? site.code : '',
-          i.facility_name || '',
-          i.equipment_tag || '',
-          ASSET[i.asset_category] || i.asset_category || '',
-          FAULT[i.fault_category] || i.fault_category || '',
-          (SEVERITY[i.severity] || {}).label || i.severity || '',
-          (STATUS[i.status] || {}).label || i.status || '',
-          i.investigator_name || '',
-          fmtDateTime(i.incident_date),
-          fmtDateTime(i.updated_at),
-        ];
-      }),
-    ];
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'Investigations Register');
-    XLSX.writeFile(wb, `${APP_NAME.toLowerCase()}-investigations-register.xlsx`);
-    toast('Investigations register exported (.xlsx)');
+    try {
+      const list = filteredInvs();
+      const rows = [
+        ['Document ID', IS_RWE_WEB ? 'SAP Notification / WO' : 'Work Order / CMMS Ref', 'Title', 'Site Code', 'Facility', 'Equipment Tag', 'Asset Category', 'Fault Category', 'Severity', 'Status', 'Investigator', 'Incident Date (UTC)', 'Updated (UTC)'],
+        ...list.map(i => {
+          const site = siteById(i.site_id);
+          return [
+            i.document_code || '',
+            getInvMeta(i.id).sap_ref || '',
+            i.title || '',
+            site ? site.code : '',
+            i.facility_name || '',
+            i.equipment_tag || '',
+            ASSET[i.asset_category] || i.asset_category || '',
+            FAULT[i.fault_category] || i.fault_category || '',
+            (SEVERITY[i.severity] || {}).label || i.severity || '',
+            (STATUS[i.status] || {}).label || i.status || '',
+            i.investigator_name || '',
+            fmtDateTime(i.incident_date),
+            fmtDateTime(i.updated_at),
+          ];
+        }),
+      ];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'Investigations Register');
+      const filename = `${APP_NAME.toLowerCase()}-investigations-register.xlsx`;
+      if (window.TotalRCANative && window.TotalRCANative.isNative()) {
+        const b64 = XLSX.write(wb, { type: 'base64', bookType: 'xlsx' });
+        const res = await window.TotalRCANative.shareFile(filename, b64, true);
+        if (res === true) toast('Investigations register shared (.xlsx)');
+        else if (!res) toast('Could not open share sheet for Excel export');
+      } else {
+        XLSX.writeFile(wb, filename);
+        toast('Investigations register exported (.xlsx)');
+      }
+    } catch (err) {
+      toast((err && err.message) || 'Could not generate Excel register');
+    }
   },
   'export-capa-register': async () => {
     if (!isPro()) { openProModal('Excel CAPA Register Export'); return; }
@@ -5217,29 +5248,41 @@ function methodGuideModal() {
       toast('Loading Excel generator…');
       try { await ensureVendor('XLSX', 'assets/vendor/xlsx.full.min.js'); } catch (err) { toast('Could not load Excel generator'); return; }
     }
-    const list = filteredCapas();
-    const rows = [
-      ['RCA Document ID', IS_RWE_WEB ? 'SAP Notification / WO' : 'Work Order / CMMS Ref', 'Site', 'CAPA Type', 'Action Description', 'Owner', 'Due Date', 'Status', 'Verification Notes'],
-      ...list.map(c => {
-        const inv = invById(c.investigation_id);
-        const site = inv ? siteById(inv.site_id) : null;
-        return [
-          inv ? inv.document_code : '',
-          inv ? (getInvMeta(inv.id).sap_ref || '') : '',
-          site ? `${site.code} — ${site.name}` : '',
-          CAPA_TYPE[c.type] || c.type || '',
-          c.description || '',
-          c.owner || '',
-          fmtDate(c.target_date),
-          (CAPA_STATUS[c.status] || {}).label || c.status || '',
-          c.verification_notes || '',
-        ];
-      }),
-    ];
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'CAPA Register');
-    XLSX.writeFile(wb, `${APP_NAME.toLowerCase()}-capa-register.xlsx`);
-    toast('CAPA register exported (.xlsx)');
+    try {
+      const list = filteredCapas();
+      const rows = [
+        ['RCA Document ID', IS_RWE_WEB ? 'SAP Notification / WO' : 'Work Order / CMMS Ref', 'Site', 'CAPA Type', 'Action Description', 'Owner', 'Due Date', 'Status', 'Verification Notes'],
+        ...list.map(c => {
+          const inv = invById(c.investigation_id);
+          const site = inv ? siteById(inv.site_id) : null;
+          return [
+            inv ? inv.document_code : '',
+            inv ? (getInvMeta(inv.id).sap_ref || '') : '',
+            site ? `${site.code} — ${site.name}` : '',
+            CAPA_TYPE[c.type] || c.type || '',
+            c.description || '',
+            c.owner || '',
+            fmtDate(c.target_date),
+            (CAPA_STATUS[c.status] || {}).label || c.status || '',
+            c.verification_notes || '',
+          ];
+        }),
+      ];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'CAPA Register');
+      const filename = `${APP_NAME.toLowerCase()}-capa-register.xlsx`;
+      if (window.TotalRCANative && window.TotalRCANative.isNative()) {
+        const b64 = XLSX.write(wb, { type: 'base64', bookType: 'xlsx' });
+        const res = await window.TotalRCANative.shareFile(filename, b64, true);
+        if (res === true) toast('CAPA register shared (.xlsx)');
+        else if (!res) toast('Could not open share sheet for Excel export');
+      } else {
+        XLSX.writeFile(wb, filename);
+        toast('CAPA register exported (.xlsx)');
+      }
+    } catch (err) {
+      toast((err && err.message) || 'Could not generate CAPA Excel register');
+    }
   },
   'copy-teams-brief': async (el) => {
     const i = invById(el.dataset.id);
@@ -5262,7 +5305,7 @@ function methodGuideModal() {
       toast('Could not copy to clipboard');
     }
   },
-  'export-capa-ics': (el) => {
+  'export-capa-ics': async (el) => {
     const c = (DB.capa_actions || []).find(x => x.id === el.dataset.capa);
     if (!c || !c.target_date) { toast('No target due date set on this CAPA'); return; }
     const inv = invById(c.investigation_id);
@@ -5281,10 +5324,17 @@ function methodGuideModal() {
       'END:VEVENT',
       'END:VCALENDAR',
     ].join('\r\n');
+    const filename = `capa-${c.id}.ics`;
+    if (window.TotalRCANative && window.TotalRCANative.isNative()) {
+      const res = await window.TotalRCANative.shareFile(filename, ics, false);
+      if (res === true) toast('Calendar reminder (.ics) shared');
+      else if (!res) toast('Could not share calendar reminder');
+      return;
+    }
     const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `capa-${c.id}.ics`;
+    a.download = filename;
     a.click();
     URL.revokeObjectURL(a.href);
     toast('Outlook calendar (.ics) reminder downloaded');
@@ -5366,11 +5416,10 @@ function methodGuideModal() {
         XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(fmeaRows), 'FMEA');
       }
 
-      const capaRows = [['Type', 'Title', 'Description', 'Owner', 'Target Date', 'Status', 'Verification Notes'], ...capas.map(c => [
-        CAPA_TYPE[c.action_type] || c.action_type || '',
-        c.title || '',
+      const capaRows = [['Type', 'Description', 'Owner', 'Target Date', 'Status', 'Verification Notes'], ...capas.map(c => [
+        CAPA_TYPE[c.type || c.action_type] || c.type || c.action_type || '',
         c.description || '',
-        c.owner_name || '',
+        c.owner || c.owner_name || '',
         fmtDate(c.target_date),
         (CAPA_STATUS[c.status] && CAPA_STATUS[c.status].label) || c.status || '',
         c.verification_notes || '',
@@ -5380,8 +5429,9 @@ function methodGuideModal() {
       const filename = `${(APP_NAME || 'rca').toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${(i.document_code || i.id).replace(/[^a-zA-Z0-9._-]+/g, '_')}.xlsx`;
       if (window.TotalRCANative && window.TotalRCANative.isNative()) {
         const b64 = XLSX.write(wb, { type: 'base64', bookType: 'xlsx' });
-        const ok = await window.TotalRCANative.shareFile(filename, b64, true);
-        if (ok) toast('Excel workbook shared');
+        const res = await window.TotalRCANative.shareFile(filename, b64, true);
+        if (res === true) toast('Excel workbook shared');
+        else if (!res) toast('Could not open share sheet for Excel export');
       } else {
         XLSX.writeFile(wb, filename);
         toast('Excel workbook downloaded');
@@ -5607,8 +5657,9 @@ function methodGuideModal() {
       const fileName = `${(i.document_code || `${APP_NAME}-Report`).replace(/[^a-z0-9._-]/gi, '_')}.docx`;
       if (window.TotalRCANative && window.TotalRCANative.isNative()) {
         const b64 = await Packer.toBase64String(doc);
-        const ok = await window.TotalRCANative.shareFile(fileName, b64, true);
-        if (ok) toast('Word document shared');
+        const res = await window.TotalRCANative.shareFile(fileName, b64, true);
+        if (res === true) toast('Word document shared');
+        else if (!res) toast('Could not open share sheet for Word export');
       } else {
         const blob = await Packer.toBlob(doc);
         const a = document.createElement('a');
@@ -5834,8 +5885,9 @@ function methodGuideModal() {
       const fileName = `${(i.document_code || 'TotalRCA-Report').replace(/[^a-z0-9._-]/gi, '_')}.pptx`;
       if (window.TotalRCANative && window.TotalRCANative.isNative()) {
         const b64 = await pptx.write({ outputType: 'base64' });
-        const ok = await window.TotalRCANative.shareFile(fileName, b64, true);
-        if (ok) toast('PowerPoint deck shared');
+        const res = await window.TotalRCANative.shareFile(fileName, b64, true);
+        if (res === true) toast('PowerPoint deck shared');
+        else if (!res) toast('Could not open share sheet for PowerPoint export');
       } else {
         await pptx.writeFile({ fileName });
         toast('PowerPoint (.pptx) downloaded');
@@ -6005,11 +6057,31 @@ function methodGuideModal() {
     }
   },
   'sync-now': () => syncFromSupabase(true),
+  'download-attachment': async (el) => {
+    const att = (DB.attachments || []).find(a => a.id === el.dataset.att);
+    if (!att || !att.data_url) { toast('Attachment data is unavailable'); return; }
+    const fname = att.file_name || 'attachment';
+    if (window.TotalRCANative && window.TotalRCANative.isNative()) {
+      const m = String(att.data_url).match(/^data:[^;]+;base64,(.*)$/s);
+      const res = m
+        ? await window.TotalRCANative.shareFile(fname, m[1], true)
+        : await window.TotalRCANative.shareFile(fname, String(att.data_url), false);
+      if (res === true) toast('Attachment shared');
+      else if (!res) toast('Could not open share sheet for attachment');
+      return;
+    }
+    const a = document.createElement('a');
+    a.href = att.data_url;
+    a.download = fname;
+    a.click();
+  },
   'export-json': async () => {
     const filename = `totalrca-backup-${new Date().toISOString().slice(0, 10)}.json`;
     const jsonStr = JSON.stringify(DB, null, 2);
-    if (window.TotalRCANative && await window.TotalRCANative.shareFile(filename, jsonStr, false)) {
-      toast('Shared backup');
+    if (window.TotalRCANative && window.TotalRCANative.isNative()) {
+      const res = await window.TotalRCANative.shareFile(filename, jsonStr, false);
+      if (res === true) toast('Shared backup');
+      else if (!res) toast('Could not share backup');
       return;
     }
     const blob = new Blob([jsonStr], { type: 'application/json' });

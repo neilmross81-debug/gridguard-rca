@@ -36,6 +36,7 @@ if (fs.existsSync(wwwIndex)) {
     .replace(/(<span class="brand-mark">)[\s\S]*?(<\/span>)/i, `$1${TOTALRCA_BRAND_SVG}$2`)
     .replace('<span class="brand-name">RWE-RCA</span>', '<span class="brand-name">TotalRCA</span>')
     .replace('<span class="brand-sub">Generation &amp; Renewables</span>', '<span class="brand-sub">Root Cause Analysis &amp; CAPA</span>')
+    .replace('id="adminNavBtn" style="display:none">Sites &amp; Users</button>', 'id="adminNavBtn" style="display:none">Sites</button>')
     .replace(/<a[^>]*id="manualBtn"[^>]*>[\s\S]*?<\/a>\s*/i, '')
     .replace('<script src="assets/native-bridge.js', '<script>window.APP_FLAVOR="totalrca";</script>\n<script src="assets/native-bridge.js');
   fs.writeFileSync(wwwIndex, html, 'utf8');

@@ -143,7 +143,26 @@
 
 * { box-sizing: border-box; }
 
-html, body { margin: 0; padding: 0; }
+html, body {
+  margin: 0;
+  padding: 0;
+  max-width: 100%;
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+}
+html.native-ios, html.native-ios body {
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+  touch-action: pan-y;
+}
+html.native-ios .table-scroll,
+html.native-ios .nav-links,
+html.native-ios .tabs,
+html.native-ios .seg {
+  touch-action: pan-x pan-y;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
 
 body {
   background: var(--bg);
@@ -427,9 +446,8 @@ html.native-ios .nav {
   padding: 10px 14px;
   border-bottom: 1px solid var(--line-strong);
   background: var(--bg-alt);
-  position: sticky; top: 64px;  /* pins directly under the 64px nav */
   white-space: nowrap;
-  z-index: 1;
+  vertical-align: middle;
 }
 .table td { padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--ink-2); }
 .table tr:last-child td { border-bottom: 0; }
@@ -1679,6 +1697,9 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover { opacity: 1; }
   gap: 4px;
 }
 
+@media (max-width: 1120px) {
+  .dash-hero { flex-direction: column; align-items: flex-start; }
+}
 @media (max-width: 900px) {
   .bi-grid { grid-template-columns: 1fr; }
   .launchpad-grid { grid-template-columns: 1fr; }
